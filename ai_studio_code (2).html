@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRANXIA 別府鉄輪 アンケート集計・管理</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+  :root {
+    --primary: #3d6b4c; --primary-dark: #2a4d36; --danger: #d94141; --danger-bg: #fdf0f0;
+    --warn: #d9822b; --warn-bg: #fff8eb; --text: #2c332e; --muted: #6b756e;
+    --bg: #f6f7f5; --card: #fff; --border: #dfe4e0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .login-wrap { max-width: 400px; margin: 70px auto; background: #fff; padding: 32px 26px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 6px 24px rgba(0,0,0,0.06); text-align: center; }
+  .login-wrap h2 { color: var(--primary-dark); margin-bottom: 18px; font-size: 18px; }
+  .login-input { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 15px; margin-bottom: 8px; }
+  .show-pw { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 14px; justify-content: flex-start; cursor: pointer; }
+  .btn-main { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .login-msg { font-size: 12.5px; margin-top: 12px; min-height: 20px; color: var(--danger); text-align: left; }
+  .btn-sm { padding: 6px 11px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text); text-decoration: none; display: inline-block; }
+  .btn-sm.pri { background: #222; color: #fff; border-color: #222; }
+  .btn-sm.grn { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-sm.dng { color: var(--danger); border-color: #ebc2c2; }
+  .nav { background: var(--primary-dark); color: #fff; padding: 10px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .nav-left { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .nav-left select { padding: 6px 12px; border-radius: 6px; border: none; font-size: 13.5px; font-weight: 700; }
+  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn { background: rgba(255,255,255,0.14); color: #fff; border: none; padding: 7px 14px; border-radius: 7px; font-size: 13px; cursor: pointer; font-weight: 600; }
+  .tab-btn.active { background: #fff; color: var(--primary-dark); }
+  .tab-btn.print-cta { background: #c58f48; color: #fff; }
+  .container { max-width: 1260px; margin: 0 auto; padding: 18px 16px 50px; }
+  .sec { display: none; } .sec.active { display: block; }
+  .panel { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid var(--border); margin-bottom: 16px; }
+  .panel-h { font-size: 15px; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #fff; padding: 15px; border-radius: 12px; border: 1px solid var(--border); }
+  .kpi-t { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi-v { font-size: 26px; font-weight: 700; color: var(--primary-dark); margin: 3px 0; }
+  .kpi-diff { font-size: 12px; font-weight: 600; }
+  .up { color: #067647; } .down { color: #d94141; } .flat { color: var(--muted); }
+  .alert-item { padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; border-left: 4px solid var(--danger); background: var(--danger-bg); }
+  .alert-item.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .line-box { height: 320px; width: 100%; position: relative; }
+  .pie9-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 820px) { .pie9-grid { grid-template-columns: repeat(2, 1fr); } }
+  .pie-card { border: 1px solid #e4eae6; border-radius: 10px; padding: 10px; background: #fcfdfc; text-align: center; }
+  .pie-card h4 { font-size: 12.5px; color: var(--primary-dark); margin-bottom: 6px; }
+  .pie-box { height: 190px; width: 100%; position: relative; }
+  .charts-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .charts-3 { grid-template-columns: 1fr; } }
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .room-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+  .room-box.danger { background: var(--danger-bg); border-color: #e6a0a0; }
+  .room-box.warn { background: var(--warn-bg); border-color: #f0c28b; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.tbl th, table.tbl td { border: 1px solid #e3e8e4; padding: 6px 7px; text-align: center; vertical-align: top; }
+  table.tbl th { background: #f2f5f3; color: var(--primary-dark); white-space: nowrap; }
+  table.tbl td.l { text-align: left; }
+  .pill { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .p-red { background: #fde2e2; color: #b42318; } .p-org { background: #fef0c7; color: #b54708; } .p-grn { background: #dcfae6; color: #067647; }
+  .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .qr-card { border: 1px solid #d5dcd7; border-radius: 10px; padding: 14px; text-align: center; background: #fff; }
+  .qr-room-label { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 6px; }
+  .qr-svg-wrap { width: 170px; height: 170px; margin: 0 auto 10px; background: #fff; }
+  .qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+  .print-toolbar { background: #fff; border: 2px solid var(--primary); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .a3-page { background: #fff; border: 1px solid #bbb; box-shadow: 0 4px 16px rgba(0,0,0,0.08); padding: 14px 18px; margin-bottom: 20px; font-size: 9.5px; line-height: 1.38; }
+  .p-hdr { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #2a4d36; padding-bottom:4px; margin-bottom:8px; }
+  .p-hdr h1 { font-size: 15.5px; color: #2a4d36; } .p-hdr .meta { font-size: 10.5px; font-weight: 700; color: #444; }
+  .p-box { border: 1px solid #cbd5ce; border-radius: 6px; padding: 6px 8px; background: #fff; }
+  .p-box h3 { font-size: 11px; color: #2a4d36; border-bottom: 1px solid #e4eae6; padding-bottom: 2px; margin-bottom: 5px; }
+  .p-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 7px; }
+  .p-kpi-c { border: 1px solid #cbd5ce; border-left: 4px solid #3d6b4c; border-radius: 5px; padding: 5px 9px; background: #f9fbf9; }
+  .p-kpi-c .v { font-size: 17px; font-weight: 700; color: #2a4d36; }
+  .p-g2-top { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+  .p-g2-p2 { display: grid; grid-template-columns: 1.75fr 1fr; gap: 8px; }
+  .p-p9 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .p-p9-c { border: 1px solid #dde4df; border-radius: 5px; padding: 4px; text-align: center; }
+  .p-p9-c h4 { font-size: 9.8px; color: #2a4d36; margin-bottom: 2px; }
+  .p-p9-c img { width: 100%; height: 148px; object-fit: contain; display: block; margin: 0 auto; }
+  .p-stack { display: flex; flex-direction: column; gap: 7px; }
+  .p-stack img { width: 100%; height: 150px; object-fit: contain; display: block; margin: 0 auto; }
+  .p-g2eq { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .p-tbl { width: 100%; border-collapse: collapse; font-size: 9px; }
+  .p-tbl th, .p-tbl td { border: 1px solid #d5ded8; padding: 2.5px 4px; text-align: center; vertical-align: top; }
+  .p-tbl th { background: #eef3f0; color: #2a4d36; font-weight: 700; } .p-tbl td.l { text-align: left; }
+  .p-al { padding: 3px 5px; margin-bottom: 3px; border-left: 3px solid #d94141; background: #fdf0f0; font-size: 9px; }
+  .p-al.w { border-left-color: #d9822b; background: #fff8eb; }
+  .p-memo { height: 90px; border: 1px dashed #9fb0a5; border-radius: 4px; margin-top: 4px; }
+  @page { size: A3 landscape; margin: 6mm; }
+  @media print {
+    body { background: #fff !important; }
+    .nav, .print-toolbar, #loginBox { display: none !important; }
+    .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+    body.mode-print-report #tab-dash, body.mode-print-report #tab-qr { display: none !important; }
+    body.mode-print-report #tab-print { display: block !important; }
+    body.mode-print-qr #tab-dash, body.mode-print-qr #tab-print, body.mode-print-qr .panel-h, body.mode-print-qr .qr-actions { display: none !important; }
+    body.mode-print-qr #tab-qr { display: block !important; }
+    body.mode-print-qr .panel { border: none !important; padding: 0 !important; }
+    body.mode-print-qr .qr-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8mm !important; }
+    body.mode-print-qr .qr-card { border: 1px dashed #999 !important; break-inside: avoid; }
+    .a3-page { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; page-break-after: always; break-after: page; }
+    .a3-page:last-child { page-break-after: auto; break-after: auto; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+</head>
+<body class="mode-print-report">
+
+<div id="loginBox" class="login-wrap">
+  <h2>GRANXIA 別府鉄輪 管理画面</h2>
+  <input type="password" id="pwInput" class="login-input" placeholder="パスワードを入力" autocomplete="new-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <label class="show-pw"><input type="checkbox" onchange="document.getElementById('pwInput').type = this.checked ? 'text' : 'password'">入力したパスワードを表示する</label>
+  <button type="button" id="loginBtn" class="btn-main" onclick="doLogin()">ログイン</button>
+  <div id="loginErr" class="login-msg"></div>
+</div>
+
+<div id="appBox" style="display:none;">
+  <div class="nav">
+    <div class="nav-left"><span>GRANXIA 別府鉄輪</span><select id="monthSelect" onchange="reloadMonth(this.value)"></select></div>
+    <div class="nav-tabs">
+      <button id="btnTabDash" class="tab-btn active" onclick="showTab('dash', this)">📊 月次集計・全グラフ</button>
+      <button id="btnTabPrint" class="tab-btn print-cta" onclick="openPrintPreview(this)">🖨️ A3両面×2枚（4P）印刷</button>
+      <button id="btnTabQr" class="tab-btn" onclick="showTab('qr', this)">客室QRコード（14部屋）</button>
+    </div>
+  </div>
+  <div class="container">
+    <div id="tab-dash" class="sec active">
+      <div class="kpi-grid" id="kpiArea"></div>
+      <div class="panel"><div class="panel-h">🚨 要対応アラート</div><div id="alertArea"></div></div>
+      <div class="panel">
+        <div class="panel-h">📅 過去1年間（直近12ヶ月）月次推移表（全9項目）</div>
+        <div style="overflow-x:auto; margin-bottom:16px;"><table class="tbl" id="annualTable"></table></div>
+        <div class="panel-h">📈 過去1年間 全9項目 評価推移グラフ</div>
+        <div class="line-box"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="panel"><div class="panel-h"><span>🥧 施設評価9項目 満足度割合（5段階評価・％表示）</span><span style="font-size:11.5px; color:var(--muted);">青:★5 ／ 橙:★4 ／ 灰:★3 ／ 黄:★2 ／ 赤:★1</span></div><div class="pie9-grid" id="pie9Grid"></div></div>
+      <div class="charts-3">
+        <div class="panel" style="margin:0;"><div class="panel-h">👥 回答者 年代</div><div style="height:220px; position:relative;"><canvas id="pieAge"></canvas></div></div>
+        <div class="panel" style="margin:0;"><div class="panel-h">👨‍👩‍👧‍👦 同伴者構成</div><div style="height:220px; position:relative;"><canvas id="pieGroup"></canvas></div></div>
+        <div class="panel" style="margin:0;"><div class="panel-h">🔍 どこで知ったか</div><div style="height:220px; position:relative;"><canvas id="pieSource"></canvas></div></div>
+      </div>
+      <div class="panel"><div class="panel-h">🏠 客室別 評価一覧（全14部屋）</div><div class="room-grid" id="roomGrid"></div></div>
+      <div class="panel"><div class="panel-h">💬 お客様のご感想・改善対応一覧</div><div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>日付</th><th>部屋</th><th>項目分類</th><th>回答内容</th><th>全体</th><th>方針</th></tr></thead><tbody id="commentBody"></tbody></table></div></div>
+    </div>
+
+    <div id="tab-print" class="sec">
+      <div class="print-toolbar">
+        <div><strong>🖨️ A3横・両面×2枚（全4ページ）プレビュー</strong><br><span style="font-size:12px; color:var(--muted);">「このまま印刷する」を押し、<strong>用紙：A3／向き：横／両面印刷（短辺とじ）</strong>を選択してください。</span></div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm grn" style="padding:10px 18px; font-size:13.5px;" onclick="document.body.className='mode-print-report';window.print();">🖨️ このままA3で印刷 / PDF保存</button>
+          <button class="btn-sm" style="padding:10px 14px;" onclick="showTab('dash', document.getElementById('btnTabDash'))">← 集計画面に戻る</button>
+        </div>
+      </div>
+      <div id="printPagesContainer"></div>
+    </div>
+
+    <div id="tab-qr" class="sec">
+      <div class="panel">
+        <div class="panel-h">
+          <span>客室別QRコード（全14部屋・黒色・青いバー無し新URL）</span>
+          <button class="btn-sm pri" style="padding:8px 14px; font-size:12.5px;" onclick="document.body.className='mode-print-qr';window.print();">🖨️ 14部屋の黒QRのみ印刷</button>
+        </div>
+        <div class="qr-grid" id="qrGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ★ここだけ、ステップ1でコピーした GAS の「/exec」URL に書き換えてください★
+const GAS_API_URL = "ここにGASのURLを貼り付け";
+
+// お客様アンケートURLのベース（このadmin.htmlと同じフォルダの index.html を自動参照！）
+const PUBLIC_BASE_URL = window.location.href.split("?")[0].replace(/admin\.html$/i, "");
+
+let savedPw = "", bundleData = null, chartInstances = [];
+const ITEMS = [
+  { key:"r1", name:"全体評価", color:"#e63946" }, { key:"r2", name:"スタッフ対応", color:"#ff6b9d" },
+  { key:"r3", name:"建物・客室", color:"#7f8c8d" }, { key:"r4", name:"清掃", color:"#f4b400" },
+  { key:"r5", name:"食器・備品", color:"#4a89dc" }, { key:"r6", name:"子供用備品", color:"#6ab04c" },
+  { key:"r7", name:"朝食", color:"#1e3799" }, { key:"r8", name:"夕食", color:"#8c564b" },
+  { key:"r9", name:"わんちゃん備品", color:"#535c68" }
+];
+const SCORE_COLORS = ["#4a89dc", "#ed7d31", "#a5a5a5", "#ffc000", "#d94141"];
+const DEMO_COLORS  = ["#4a89dc", "#ed7d31", "#a5a5a5", "#ffc000", "#3d6b4c", "#70ad47", "#255e91", "#9e480e"];
+
+async function callGas(bodyObj) {
+  const res = await fetch(GAS_API_URL, {
+    method: "POST", redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(bodyObj)
+  });
+  return await res.json();
+}
+
+const piePercentPlugin = {
+  id: "piePercent",
+  afterDatasetsDraw(chart) {
+    if (chart.config.type !== "pie") return;
+    const ds = chart.data.datasets[0], ctx = chart.ctx, meta = chart.getDatasetMeta(0);
+    if (ds._isEmpty) {
+      ctx.save(); ctx.font = "bold 12px sans-serif"; ctx.fillStyle = "#777"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("回答なし", (chart.chartArea.left+chart.chartArea.right)/2, (chart.chartArea.top+chart.chartArea.bottom)/2);
+      ctx.restore(); return;
+    }
+    const total = ds.data.reduce((a,b)=>a+(Number(b)||0), 0); if (!total) return;
+    ctx.save(); ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    meta.data.forEach((arc, i) => {
+      const pct = Math.round((Number(ds.data[i])||0) / total * 100); if (pct < 6) return;
+      const pos = arc.tooltipPosition(), bg = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : "#333";
+      ctx.fillStyle = bg === "#ffc000" ? "#222" : "#fff";
+      ctx.fillText(pct + "%", pos.x, pos.y);
+    });
+    ctx.restore();
+  }
+};
+
+function esc(s) { return String(s||"").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function buildBlackQrSvg(urlText) {
+  const qr = qrcode(0, "M"); qr.addData(urlText); qr.make();
+  const n = qr.getModuleCount(), m = 4, sz = n + m * 2, d = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d.push(`M${c+m},${r+m}h1v1h-1z`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sz} ${sz}" shape-rendering="crispEdges" style="width:100%;height:100%;display:block;background:#fff;"><rect width="100%" height="100%" fill="#ffffff"/><path d="${d.join("")}" fill="#000000"/></svg>`;
+}
+
+async function doLogin() {
+  const errEl = document.getElementById("loginErr"), btn = document.getElementById("loginBtn"), pw = document.getElementById("pwInput").value.trim();
+  if (!pw) { errEl.textContent = "パスワードを入力してください。"; return; }
+  btn.disabled = true; errEl.style.color = "#3d6b4c"; errEl.textContent = "認証しています...";
+  try {
+    const res = await callGas({ action: "admin", password: pw, targetYm: "" });
+    btn.disabled = false;
+    if (!res.authorized) { errEl.style.color = "#d94141"; errEl.textContent = "パスワードが一致しません。"; return; }
+    savedPw = pw; bundleData = res;
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("appBox").style.display = "block";
+    populateMonths();
+    setTimeout(() => { renderDashboard(); renderQrCards(); }, 50);
+  } catch (err) {
+    btn.disabled = false; errEl.style.color = "#d94141"; errEl.textContent = "通信エラー: " + err.message;
+  }
+}
+
+async function reloadMonth(ym) {
+  const res = await callGas({ action: "admin", password: savedPw, targetYm: ym });
+  if (res.authorized) { bundleData = res; showTab("dash", document.getElementById("btnTabDash")); setTimeout(renderDashboard, 50); }
+}
+
+function populateMonths() {
+  const sel = document.getElementById("monthSelect"); sel.innerHTML = "";
+  (bundleData.allMonths.length ? bundleData.allMonths : [bundleData.selectedYm]).forEach(ym => {
+    const o = document.createElement("option"); o.value = ym; o.textContent = ym.replace("-", "年") + "月";
+    if (ym === bundleData.selectedYm) o.selected = true; sel.appendChild(o);
+  });
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll(".sec").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active"); if (btn) btn.classList.add("active");
+}
+
+function countMap(list, key) {
+  const map = {};
+  list.forEach(r => String(r[key]||"").split(/[、,]/).forEach(p => { p = p.trim(); if (p) map[p] = (map[p]||0)+1; }));
+  return Object.entries(map).sort((a,b)=>b[1]-a[1]);
+}
+function diffHtml(cur, prev) {
+  if (cur===null || prev===null || prev===undefined) return '<span class="flat">前月比 -</span>';
+  const d = Number((cur - prev).toFixed(2));
+  return d > 0 ? `<span class="up">▲ +${d.toFixed(2)}（前月比）</span>` : d < 0 ? `<span class="down">▼ ${d.toFixed(2)}（前月比）</span>` : '<span class="flat">→ ±0.00（前月比）</span>';
+}
+
+function calcMetrics() {
+  const list = bundleData.responses || [], total = list.length, prev = bundleData.prevMonthStats || {};
+  const avgs = ITEMS.map(it => {
+    const vals = list.map(r=>r[it.key]).filter(v=>v!==null && !isNaN(v));
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+    const dist = [5,4,3,2,1].map(s=>vals.filter(v=>v===s).length);
+    return { ...it, avg, prev: prev[it.key] ?? null, count: vals.length, dist };
+  });
+  const alerts = list.filter(r=>r.status==="要改善"||r.status==="要検討").map(r => {
+    const lows = ITEMS.filter(it=>r[it.key]!==null && r[it.key]<=3).map(it=>`${it.name}(★${r[it.key]})`);
+    return { ...r, lowTxt: lows.join(", ") };
+  }).sort((a,b)=>a.status==="要改善"?-1:b.status==="要改善"?1:0);
+  const roomStats = bundleData.rooms.map(rm => {
+    const rs = list.filter(r=>r.room===rm.room), vals = rs.map(r=>r.r1).filter(v=>v!==null && !isNaN(v));
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+    return { room:rm.room, count:rs.length, avg, hasDanger:rs.some(r=>r.status==="要改善"), hasWarn:rs.some(r=>r.status==="要検討") };
+  });
+  const repeatCnt = list.filter(r=>r.visits && r.visits!=="1回目").length;
+  return { list, total, avgs, alerts, roomStats, repeatCnt };
+}
+
+function renderDashboard() {
+  chartInstances.forEach(c=>{ try{c.destroy();}catch(e){} }); chartInstances = [];
+  const m = calcMetrics(), lowest = m.avgs.filter(a=>a.avg!==null).sort((a,b)=>a.avg-b.avg)[0];
+  const repPct = m.total ? Math.round(m.repeatCnt/m.total*100) : 0;
+
+  document.getElementById("kpiArea").innerHTML = `
+    <div class="kpi"><div class="kpi-t">当月 回答総数</div><div class="kpi-v">${m.total} 件</div><div class="kpi-diff flat">リピーター：${m.repeatCnt}件（${repPct}%）</div></div>
+    <div class="kpi"><div class="kpi-t">全体評価 平均（A-1）</div><div class="kpi-v">${m.avgs[0].avg!==null?m.avgs[0].avg.toFixed(2):"-"}</div><div class="kpi-diff">${diffHtml(m.avgs[0].avg, m.avgs[0].prev)}</div></div>
+    <div class="kpi" style="border-left:4px solid var(--danger);"><div class="kpi-t">要改善・要検討アラート</div><div class="kpi-v" style="color:var(--danger);">${m.alerts.length} 件</div><div class="kpi-diff down">うち要改善：${m.alerts.filter(a=>a.status==="要改善").length}件</div></div>
+    <div class="kpi"><div class="kpi-t">重点改善項目（最低点）</div><div class="kpi-v" style="font-size:19px; color:var(--warn);">${lowest?lowest.name:"-"}</div><div class="kpi-diff">${lowest?"平均 "+lowest.avg.toFixed(2):"-"}</div></div>
+  `;
+  document.getElementById("alertArea").innerHTML = m.alerts.map(a=>`<div class="alert-item ${a.status==="要検討"?"warn":""}"><strong>[${esc(a.status)}] 客室 ${esc(a.room)}（${esc(a.date)}）</strong>${a.lowTxt?" ／ "+esc(a.lowTxt):""}<br>${esc(a.comment||"（コメントなし）")}</div>`).join("") || '<p style="font-size:13px;color:var(--muted);">現在アラートはありません。</p>';
+
+  const trs = bundleData.annualTrends || [];
+  document.getElementById("annualTable").innerHTML =
+    `<thead><tr><th>評価項目</th>${trs.map(t=>`<th>${t.ym.slice(2).replace("-","/")}</th>`).join("")}</tr></thead><tbody>` +
+    `<tr><td class="l"><strong>回答数</strong></td>${trs.map(t=>`<td>${t.count!==null?t.count:"-"}</td>`).join("")}</tr>` +
+    ITEMS.map(it=>`<tr><td class="l"><strong>${it.name}</strong></td>${trs.map(t=>{const v=t[it.key]; return `<td style="${v!==null&&v<=4.5?'background:#fff4e5;font-weight:700;color:#b54708;':''}">${v!==null?Number(v).toFixed(1):"-"}</td>`;}).join("")}</tr>`).join("") + `</tbody>`;
+
+  const allVals = []; trs.forEach(t=>ITEMS.forEach(it=>{ if(t[it.key]!==null) allVals.push(Number(t[it.key])); }));
+  const minVal = allVals.length ? Math.min(...allVals) : 4.0;
+  const yMin = minVal < 3.8 ? Math.max(1.0, Math.floor((minVal - 0.3)*2)/2) : 3.8;
+
+  chartInstances.push(new Chart(document.getElementById("lineChart"), {
+    type: "line",
+    data: {
+      labels: trs.map(t=>t.ym.slice(2).replace("-","/")+"月"),
+      datasets: ITEMS.map(it=>({ label:it.name, data:trs.map(t=>t[it.key]!==null?Number(t[it.key]):null), borderColor:it.color, backgroundColor:it.color, borderWidth:it.key==="r1"?3:2, pointRadius:3.5, tension:0.15, spanGaps:true }))
+    },
+    options: { animation:false, responsive:true, maintainAspectRatio:false, scales:{ y:{ min:yMin, max:5.0 } }, plugins:{ legend:{ position:"bottom", labels:{ boxWidth:12, font:{ size:11 } } } } }
+  }));
+
+  const pie9Grid = document.getElementById("pie9Grid"); pie9Grid.innerHTML = "";
+  m.avgs.forEach((a, idx) => {
+    const card = document.createElement("div"); card.className = "pie-card";
+    card.innerHTML = `<h4>${a.name}（平均 ${a.avg!==null?a.avg.toFixed(1):"-"} / ${a.count}件）</h4><div class="pie-box"><canvas id="pieItem_${idx}"></canvas></div>`;
+    pie9Grid.appendChild(card);
+    const isEmpty = a.count === 0;
+    chartInstances.push(new Chart(document.getElementById("pieItem_"+idx), {
+      type: "pie", plugins: [piePercentPlugin],
+      data: { labels: isEmpty?["回答なし"]:["5(満足)","4","3","2","1(要改善)"], datasets:[{ data: isEmpty?[1]:a.dist, backgroundColor: isEmpty?["#e5e9e6"]:SCORE_COLORS, borderWidth:1.5, borderColor:"#fff", _isEmpty:isEmpty }] },
+      options: { animation:false, responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:"bottom", labels:{ boxWidth:9, font:{ size:9.5 }, padding:6 } } } }
+    }));
+  });
+
+  const makeDemoPie = (id, entries) => {
+    const isEmpty = entries.length === 0;
+    chartInstances.push(new Chart(document.getElementById(id), {
+      type: "pie", plugins: [piePercentPlugin],
+      data: { labels: isEmpty?["回答なし"]:entries.map(e=>`${e[0]} (${e[1]}件)`), datasets:[{ data: isEmpty?[1]:entries.map(e=>e[1]), backgroundColor: isEmpty?["#e5e9e6"]:DEMO_COLORS, borderWidth:1.5, borderColor:"#fff", _isEmpty:isEmpty }] },
+      options: { animation:false, responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:"right", labels:{ boxWidth:10, font:{ size:10 }, padding:6 } } } }
+    }));
+  };
+  makeDemoPie("pieAge", countMap(m.list, "age"));
+  makeDemoPie("pieGroup", countMap(m.list, "groupType"));
+  makeDemoPie("pieSource", countMap(m.list, "source"));
+
+  document.getElementById("roomGrid").innerHTML = m.roomStats.map(rs => {
+    const cls = rs.hasDanger||(rs.avg!==null&&rs.avg<4.2) ? "danger" : (rs.hasWarn||(rs.avg!==null&&rs.avg<4.5) ? "warn" : "");
+    return `<div class="room-box ${cls}"><div style="font-weight:700;color:var(--primary-dark);">${esc(rs.room)}</div><div style="font-size:20px;font-weight:700;">${rs.avg!==null?rs.avg.toFixed(1):"-"}</div><div style="font-size:11px;color:var(--muted);">${rs.count}件 ${rs.hasDanger?"🚨":rs.hasWarn?"⚠️":""}</div></div>`;
+  }).join("");
+
+  const sorted = m.list.filter(r=>r.comment).sort((a,b)=>a.status==="要改善"?-1:b.status==="要改善"?1:a.status==="要検討"?-1:1);
+  document.getElementById("commentBody").innerHTML = sorted.map(r => {
+    const pc = r.status==="要改善"?"p-red":r.status==="要検討"?"p-org":"p-grn";
+    return `<tr><td>${esc(r.date)}</td><td><strong>${esc(r.room)}</strong></td><td>${esc(r.cat)}</td><td class="l">${esc(r.comment)}</td><td>${r.r1?"★"+r.r1:"-"}</td><td><span class="pill ${pc}">${esc(r.status)}</span></td></tr>`;
+  }).join("") || '<tr><td colspan="6">コメントなし</td></tr>';
+}
+
+function openPrintPreview(btn) {
+  const dashEl = document.getElementById("tab-dash"), wasHidden = !dashEl.classList.contains("active");
+  if (wasHidden) { dashEl.classList.add("active"); renderDashboard(); }
+  setTimeout(() => {
+    const m = calcMetrics(), ymLabel = bundleData.selectedYm.replace("-", "年") + "月", trs = bundleData.annualTrends || [];
+    const imgLine = document.getElementById("lineChart").toDataURL("image/png");
+    const imgPie9 = ITEMS.map((_, idx)=>document.getElementById("pieItem_"+idx).toDataURL("image/png"));
+    const imgAge = document.getElementById("pieAge").toDataURL("image/png");
+    const imgGroup = document.getElementById("pieGroup").toDataURL("image/png");
+    const imgSource = document.getElementById("pieSource").toDataURL("image/png");
+    const sortedComments = m.list.filter(r=>r.comment).sort((a,b)=>(a.status==="要改善"?0:a.status==="要検討"?1:2)-(b.status==="要改善"?0:b.status==="要検討"?1:2));
+    const staffs = m.list.filter(r=>r.staffName), dishes = m.list.filter(r=>r.bestDish);
+    const parkUsers = m.list.filter(r=>r.parkUsed==="利用した"), parkNotes = m.list.filter(r=>r.parkComment||r.parkingComment||r.toiletComment);
+    const fmtDiff = (c,p) => (c===null||p===null) ? "-" : (c-p>0 ? `<span style="color:#067647;">+${(c-p).toFixed(1)}</span>` : c-p<0 ? `<span style="color:#d94141;">${(c-p).toFixed(1)}</span>` : "±0.0");
+
+    let roomRows = "";
+    for (let i=0; i<7; i++) {
+      const cell = rs => !rs ? "<td>-</td><td>-</td><td>-</td>" : `<td style="${rs.hasDanger?'background:#fdf0f0;':rs.hasWarn?'background:#fff8eb;':''}"><strong>${rs.room}</strong></td><td>${rs.count}</td><td>${rs.avg!==null?rs.avg.toFixed(1):"-"}</td>`;
+      roomRows += `<tr>${cell(m.roomStats[i])}${cell(m.roomStats[i+7])}</tr>`;
+    }
+
+    document.getElementById("printPagesContainer").innerHTML = `
+      <div class="a3-page">
+        <div class="p-hdr"><h1>GRANXIA 別府鉄輪 アンケート集計レポート【${ymLabel}】（1/4：年間推移・アラート・客室別）</h1><div class="meta">総回答数：${m.total}件 ／ リピート率：${m.total?Math.round(m.repeatCnt/m.total*100):0}%</div></div>
+        <div class="p-kpi">
+          <div class="p-kpi-c"><div>総回答数</div><div class="v">${m.total} 件</div></div>
+          <div class="p-kpi-c"><div>全体評価 平均</div><div class="v">${m.avgs[0].avg!==null?m.avgs[0].avg.toFixed(2):"-"} <span style="font-size:10px;">(前月比 ${fmtDiff(m.avgs[0].avg, m.avgs[0].prev)})</span></div></div>
+          <div class="p-kpi-c" style="border-left-color:#d94141;"><div>要改善・要検討アラート</div><div class="v" style="color:#d94141;">${m.alerts.length} 件</div></div>
+          <div class="p-kpi-c" style="border-left-color:#4a89dc;"><div>スタッフ対応 平均</div><div class="v">${m.avgs[1].avg!==null?m.avgs[1].avg.toFixed(2):"-"} <span style="font-size:10px;">(前月比 ${fmtDiff(m.avgs[1].avg, m.avgs[1].prev)})</span></div></div>
+        </div>
+        <div class="p-box" style="margin-bottom:7px;"><h3>1. 過去1年間（直近12ヶ月）月次推移一覧表（全9項目）</h3><table class="p-tbl"><thead><tr><th>評価項目</th>${trs.map(t=>`<th>${t.ym.slice(2).replace("-","/")}</th>`).join("")}</tr></thead><tbody><tr><td class="l"><strong>回答数</strong></td>${trs.map(t=>`<td>${t.count!==null?t.count:"-"}</td>`).join("")}</tr>${ITEMS.map(it=>`<tr><td class="l"><strong>${it.name}</strong></td>${trs.map(t=>{const v=t[it.key]; return `<td style="${v!==null&&v<=4.5?'background:#fff4e5;font-weight:700;color:#b54708;':''}">${v!==null?Number(v).toFixed(1):"-"}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>
+        <div class="p-g2-top">
+          <div class="p-box"><h3>2. 過去1年間 全9項目 評価推移グラフ</h3><img src="${imgLine}" style="width:100%;height:230px;object-fit:contain;display:block;"></div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div class="p-box"><h3>3. 要対応アラート（優先表示）</h3>${m.alerts.slice(0,5).map(a=>`<div class="p-al ${a.status==="要検討"?"w":""}"><strong>[${esc(a.status)}] ${esc(a.room)} (${esc(a.date)})</strong> ${esc(a.lowTxt)}：${esc((a.comment||"").slice(0,68))}</div>`).join("") || "該当アラートなし"}</div>
+            <div class="p-box"><h3>4. 客室別スコア一覧（全14部屋）</h3><table class="p-tbl"><thead><tr><th>部屋</th><th>件数</th><th>平均</th><th>部屋</th><th>件数</th><th>平均</th></tr></thead><tbody>${roomRows}</tbody></table></div>
+          </div>
+        </div>
+      </div>
+      <div class="a3-page">
+        <div class="p-hdr"><h1>GRANXIA 別府鉄輪 アンケート集計レポート【${ymLabel}】（2/4：全項目 満足度・属性円グラフ分析）</h1><div class="meta">施設評価9項目＋お客様属性3項目（全12グラフ）</div></div>
+        <div class="p-g2-p2">
+          <div class="p-box"><h3>5. 施設評価9項目 満足度割合（5段階評価）</h3><div class="p-p9">${m.avgs.map((a,idx)=>`<div class="p-p9-c"><h4>${a.name}（平均 ${a.avg!==null?a.avg.toFixed(1):"-"} / ${a.count}件）</h4><img src="${imgPie9[idx]}"></div>`).join("")}</div></div>
+          <div class="p-stack"><div class="p-box"><h3>6. 回答者 年代構成</h3><img src="${imgAge}"></div><div class="p-box"><h3>7. ご同伴者構成</h3><img src="${imgGroup}"></div><div class="p-box"><h3>8. GRANXIAを知ったきっかけ</h3><img src="${imgSource}"></div></div>
+        </div>
+      </div>
+      <div class="a3-page">
+        <div class="p-hdr"><h1>GRANXIA 別府鉄輪 アンケート集計レポート【${ymLabel}】（3/4：お客様ご感想・改善対応管理表）</h1><div class="meta">コメント記入数：${sortedComments.length}件</div></div>
+        <div class="p-box"><h3>9. お客様のご感想・現地対応確認リスト</h3><table class="p-tbl" style="font-size:8.8px;"><thead><tr><th style="width:56px;">日付</th><th style="width:28px;">部屋</th><th style="width:74px;">分類</th><th>お客様のご感想・メッセージ</th><th style="width:40px;">全体</th><th style="width:44px;">方針</th><th style="width:125px;">現地対応・確認欄</th></tr></thead><tbody>${sortedComments.map(r=>`<tr style="${r.status==="要改善"?'background:#fdf0f0;':r.status==="要検討"?'background:#fffaf0;':''}"><td>${esc(r.date)}</td><td><strong>${esc(r.room)}</strong></td><td>${esc(r.cat)}</td><td class="l">${esc(r.comment)}</td><td>${r.r1?"★"+r.r1:"-"}</td><td style="font-weight:700;">${esc(r.status)}</td><td></td></tr>`).join("") || '<tr><td colspan="7">コメントなし</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="a3-page">
+        <div class="p-hdr"><h1>GRANXIA 別府鉄輪 アンケート集計レポート【${ymLabel}】（4/4：好印象スタッフ・料理・公園・総括）</h1><div class="meta">スタッフ共有・次月改善アクション</div></div>
+        <div class="p-g2eq">
+          <div class="p-box"><h3>10. 特に好印象だったスタッフ（${staffs.length}件）</h3><table class="p-tbl"><thead><tr><th style="width:56px;">日付</th><th style="width:32px;">部屋</th><th>いただいたお声</th></tr></thead><tbody>${staffs.map(r=>`<tr><td>${esc(r.date)}</td><td><strong>${esc(r.room)}</strong></td><td class="l">${esc(r.staffName)}</td></tr>`).join("") || '<tr><td colspan="3">記載なし</td></tr>'}</tbody></table></div>
+          <div class="p-box"><h3>11. 特に美味しかった料理名（${dishes.length}件）</h3><table class="p-tbl"><thead><tr><th style="width:56px;">日付</th><th style="width:32px;">部屋</th><th>料理名・コメント</th></tr></thead><tbody>${dishes.map(r=>`<tr><td>${esc(r.date)}</td><td><strong>${esc(r.room)}</strong></td><td class="l">${esc(r.bestDish)}</td></tr>`).join("") || '<tr><td colspan="3">記載なし</td></tr>'}</tbody></table></div>
+        </div>
+        <div class="p-box" style="margin-bottom:8px;"><h3>12. 鉄輪地獄地帯公園・駐車場・公共トイレ集計</h3><p><strong>公園利用率：</strong>${parkUsers.length}件 / ${m.total}件（${m.total?Math.round(parkUsers.length/m.total*100):0}%）</p><p style="margin-top:4px;"><strong>ご意見：</strong>${parkNotes.map(r=>`[${esc(r.room)}] ${esc([r.parkComment,r.parkingComment,r.toiletComment].filter(Boolean).join(" / "))}`).join(" ／ ") || "特記事項なし"}</p></div>
+        <div class="p-box"><h3>13. ${ymLabel} 総括・次月改善アクションプラン（会議記入欄）</h3><div class="p-memo"></div></div>
+      </div>
+    `;
+    document.body.className = "mode-print-report"; showTab("print", btn); window.scrollTo({ top: 0, behavior: "smooth" });
+  }, wasHidden ? 180 : 30);
+}
+
+function getRoomUrl(rm) { return `${PUBLIC_BASE_URL}?t=${encodeURIComponent(rm.token)}`; }
+function renderQrCards() {
+  const grid = document.getElementById("qrGrid"); grid.innerHTML = "";
+  bundleData.rooms.forEach(rm => {
+    const url = getRoomUrl(rm), card = document.createElement("div"); card.className = "qr-card";
+    card.innerHTML = `<div class="qr-room-label">${esc(rm.room)}</div><div class="qr-svg-wrap">${buildBlackQrSvg(url)}</div><div class="qr-actions"><button class="btn-sm pri" onclick="downloadQrPng('${esc(rm.room)}')">⬇ PNG保存</button><a class="btn-sm" href="${esc(url)}" target="_blank" rel="noopener">🔗 テスト</a><button class="btn-sm dng" onclick="regenRoom('${esc(rm.room)}')">🔄 再発行</button></div>`;
+    grid.appendChild(card);
+  });
+}
+function downloadQrPng(roomName) {
+  const rm = bundleData.rooms.find(r=>r.room===roomName); if (!rm) return;
+  const qr = qrcode(0, "M"); qr.addData(getRoomUrl(rm)); qr.make();
+  const n = qr.getModuleCount(), m = 4, sc = 12, sz = (n + m * 2) * sc;
+  const cv = document.createElement("canvas"); cv.width = sz; cv.height = sz;
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0,0,sz,sz); ctx.fillStyle = "#000";
+  for (let r=0; r<n; r++) for (let c=0; c<n; c++) if (qr.isDark(r,c)) ctx.fillRect((c+m)*sc,(r+m)*sc,sc,sc);
+  const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `GRANXIA_QR_${roomName}.png`; a.click();
+}
+async function regenRoom(roomName) {
+  if (!confirm(`客室 ${roomName} のQRコードを再発行しますか？`)) return;
+  const res = await callGas({ action: "regen", password: savedPw, room: roomName });
+  if (res.ok) { const t = bundleData.rooms.find(r=>r.room===roomName); if (t) t.token = res.token; renderQrCards(); alert("再発行しました。"); }
+}
+</script>
+</body>
+</html>

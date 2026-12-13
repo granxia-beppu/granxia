@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRANXIA ご宿泊アンケート</title>
+<style>
+  :root {
+    --primary: #3d6b4c; --primary-light: #e9f2ec; --primary-dark: #2a4d36;
+    --warn: #d9822b; --text: #2c332e; --muted: #6b756e; --bg: #f6f7f5; --card: #fff; --border: #dfe4e0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "PingFang SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 12px 10px 44px; }
+  .shell { max-width: 520px; margin: 0 auto; background: var(--card); border-radius: 20px; box-shadow: 0 4px 18px rgba(30,50,38,0.07); overflow: hidden; border: 1px solid var(--border); }
+  .header { position: relative; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #fff; padding: 38px 20px 20px; text-align: center; }
+  .lang-bar { position: absolute; top: 10px; right: 12px; display: inline-flex; background: rgba(0,0,0,0.22); border-radius: 99px; padding: 2px; gap: 2px; }
+  .lang-btn { background: transparent; color: rgba(255,255,255,0.82); border: none; padding: 3px 9px; border-radius: 99px; font-size: 11px; cursor: pointer; font-weight: 600; }
+  .lang-btn.active { background: #fff; color: var(--primary-dark); }
+  .header h1 { font-size: 20px; letter-spacing: 0.14em; margin-bottom: 4px; }
+  .header p { font-size: 13px; opacity: 0.92; }
+  .prog-wrap { margin-top: 14px; background: rgba(255,255,255,0.22); height: 6px; border-radius: 99px; overflow: hidden; }
+  .prog-bar { height: 100%; width: 10%; background: #d4e8c4; border-radius: 99px; transition: width 0.35s cubic-bezier(0.22,1,0.36,1); }
+  .body { padding: 18px 16px 26px; }
+  .sec-title { font-size: 14.5px; font-weight: 700; color: var(--primary-dark); padding: 9px 12px; background: var(--primary-light); border-left: 4px solid var(--primary); border-radius: 6px; margin: 22px 0 12px; }
+  .sec-title:first-child { margin-top: 0; }
+  .q-card { padding: 14px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 11px; background: #fff; }
+  .q-card.done { border-color: #b7d1bf; }
+  .q-label { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .badge-req { font-size: 10px; background: var(--primary); color: #fff; padding: 2px 7px; border-radius: 99px; flex-shrink: 0; }
+  .badge-opt { font-size: 10px; background: #e8ece9; color: var(--muted); padding: 2px 7px; border-radius: 99px; flex-shrink: 0; }
+  .rating-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .rate-btn { border: 1.5px solid var(--border); background: #fafbfa; border-radius: 10px; padding: 10px 2px; text-align: center; cursor: pointer; transition: all 0.18s; user-select: none; }
+  .rate-btn .num { display: block; font-size: 17px; font-weight: 700; line-height: 1.2; }
+  .rate-btn .txt { display: block; font-size: 9px; color: var(--muted); margin-top: 2px; line-height: 1.2; }
+  .rate-btn.selected { background: var(--primary); border-color: var(--primary); color: #fff; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(61,107,76,0.28); }
+  .rate-btn.selected .txt { color: #fff; }
+  .rate-btn[data-val="1"].selected, .rate-btn[data-val="2"].selected { background: var(--warn); border-color: var(--warn); }
+  .skip-row { margin-top: 8px; text-align: right; }
+  .skip-btn { background: none; border: 1px dashed #c4ccc7; color: var(--muted); font-size: 11px; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .skip-btn.selected { background: #6b756e; color: #fff; border-style: solid; border-color: #6b756e; }
+  .pulltab-wrap { position: relative; }
+  .pulltab-trigger { width: 100%; text-align: left; background: #fafbfa; border: 1.5px solid var(--border); border-radius: 10px; padding: 13px 40px 13px 14px; font-size: 14px; color: var(--text); cursor: pointer; position: relative; transition: all 0.2s; }
+  .pulltab-trigger.placeholder { color: #95a098; }
+  .pulltab-wrap.open .pulltab-trigger { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(61,107,76,0.12); }
+  .pulltab-arrow { position: absolute; right: 14px; top: 50%; width: 9px; height: 9px; border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary); transform: translateY(-65%) rotate(45deg); transition: transform 0.26s cubic-bezier(0.22,1,0.36,1); }
+  .pulltab-wrap.open .pulltab-arrow { transform: translateY(-25%) rotate(-135deg); }
+  .pulltab-menu { max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.32s cubic-bezier(0.22,1,0.36,1), opacity 0.22s ease, margin-top 0.22s ease; background: #fff; border-radius: 10px; }
+  .pulltab-wrap.open .pulltab-menu { max-height: 360px; opacity: 1; margin-top: 6px; border: 1px solid #c7d9cd; box-shadow: 0 6px 16px rgba(0,0,0,0.06); overflow-y: auto; }
+  .pulltab-item { padding: 12px 14px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f0f3f1; display: flex; justify-content: space-between; }
+  .pulltab-item:last-child { border-bottom: none; }
+  .pulltab-item.selected { background: var(--primary-light); color: var(--primary-dark); font-weight: 700; }
+  .pulltab-item.selected::after { content: "✓"; color: var(--primary); }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip-btn { border: 1.5px solid var(--border); background: #fafbfa; color: var(--text); padding: 8px 12px; border-radius: 99px; font-size: 12.5px; cursor: pointer; }
+  .chip-btn.selected { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .accordion-body { max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.4s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease; }
+  .accordion-body.open { max-height: 1100px; opacity: 1; margin-top: 12px; }
+  .text-input, .text-area { width: 100%; border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 14px; font-family: inherit; background: #fafbfa; }
+  .text-area { min-height: 90px; resize: vertical; }
+  .submit-btn { width: 100%; margin-top: 20px; padding: 16px; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .center-box { text-align: center; padding: 54px 24px; }
+  .thanks-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--primary-light); color: var(--primary); font-size: 30px; line-height: 64px; margin: 0 auto 16px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div class="lang-bar">
+      <button type="button" class="lang-btn active" onclick="setLang('ja', this)">日本語</button>
+      <button type="button" class="lang-btn" onclick="setLang('en', this)">EN</button>
+      <button type="button" class="lang-btn" onclick="setLang('zh', this)">中文</button>
+    </div>
+    <h1>GRANXIA</h1>
+    <p id="tSubtitle">ご宿泊アンケート</p>
+    <div class="prog-wrap"><div class="prog-bar" id="progBar"></div></div>
+  </div>
+
+  <div id="loadingBox" class="center-box" style="color:var(--muted); font-size:14px;">読み込み中...</div>
+  <div id="invalidBox" class="center-box" style="display:none;">
+    <h2 style="color:var(--primary-dark); margin-bottom:10px; font-size:18px;">アクセスできません</h2>
+    <p style="font-size:13.5px; color:var(--muted);">客室内に設置された正規のQRコードを読み込んでアクセスしてください。</p>
+  </div>
+
+  <form id="surveyForm" class="body" style="display:none;" onsubmit="submitForm(event)">
+    <div class="hp-field" aria-hidden="true"><input type="text" id="hpWebsite" tabindex="-1" autocomplete="off"></div>
+
+    <div class="sec-title" id="tSecA">A. 本施設について（5段階評価）</div>
+    <div id="ratingArea"></div>
+
+    <div class="sec-title" id="tSecB">B. お客様について</div>
+    <div class="q-card">
+      <div class="q-label"><span id="tB1">1. GRANXIA別府鉄輪のご利用は何度目ですか？</span> <span class="badge-req" data-i18n="req">必須</span></div>
+      <div class="pulltab-wrap" data-field="visits"><button type="button" class="pulltab-trigger placeholder" onclick="togglePulltab(this)"><span class="pt-txt"></span><span class="pulltab-arrow"></span></button><div class="pulltab-menu"></div></div>
+    </div>
+    <div class="q-card">
+      <div class="q-label"><span id="tB21">2-1. 回答者ご本人の年代</span> <span class="badge-req" data-i18n="req">必須</span></div>
+      <div class="pulltab-wrap" data-field="age"><button type="button" class="pulltab-trigger placeholder" onclick="togglePulltab(this)"><span class="pt-txt"></span><span class="pulltab-arrow"></span></button><div class="pulltab-menu"></div></div>
+    </div>
+    <div class="q-card">
+      <div class="q-label"><span id="tB22">2-2. ご宿泊人数</span> <span class="badge-req" data-i18n="req">必須</span></div>
+      <div class="pulltab-wrap" data-field="guests"><button type="button" class="pulltab-trigger placeholder" onclick="togglePulltab(this)"><span class="pt-txt"></span><span class="pulltab-arrow"></span></button><div class="pulltab-menu"></div></div>
+    </div>
+    <div class="q-card">
+      <div class="q-label"><span id="tB23">2-3. ご旅行のご同伴者様の構成</span> <span class="badge-req" data-i18n="req">必須</span></div>
+      <div class="pulltab-wrap" data-field="groupType"><button type="button" class="pulltab-trigger placeholder" onclick="togglePulltab(this)"><span class="pt-txt"></span><span class="pulltab-arrow"></span></button><div class="pulltab-menu"></div></div>
+    </div>
+    <div class="q-card">
+      <div class="q-label"><span id="tB3">3. ご宿泊を決められたきっかけ</span> <span class="badge-req" data-i18n="req">必須</span></div>
+      <div class="pulltab-wrap" data-field="source"><button type="button" class="pulltab-trigger placeholder" onclick="togglePulltab(this)"><span class="pt-txt"></span><span class="pulltab-arrow"></span></button><div class="pulltab-menu"></div></div>
+    </div>
+
+    <div class="sec-title" id="tSecC">C. ご感想・メッセージ</div>
+    <div class="q-card"><div class="q-label"><span id="tC1">ご感想やメッセージ等がございましたらご記入ください</span> <span class="badge-opt" data-i18n="opt">任意</span></div><textarea id="fComment" class="text-area"></textarea></div>
+    <div class="q-card"><div class="q-label"><span id="tC2">特に好印象だったスタッフの名前</span> <span class="badge-opt" data-i18n="opt">任意</span></div><input type="text" id="fStaffName" class="text-input"></div>
+    <div class="q-card"><div class="q-label"><span id="tC3">特に美味しかった料理名</span> <span class="badge-opt" data-i18n="opt">任意</span></div><input type="text" id="fBestDish" class="text-input"></div>
+
+    <div class="sec-title" id="tSecD">D. 鉄輪地獄地帯公園について</div>
+    <div class="q-card">
+      <div class="q-label"><span id="tD1">1. 鉄輪地獄地帯公園をご利用されましたか？</span> <span class="badge-req" data-i18n="req">必須</span></div>
+      <div class="rating-row" style="grid-template-columns:1fr 1fr;">
+        <div class="rate-btn" onclick="selectPark('利用した', this)"><span class="num" style="font-size:14px;" id="tParkYes">利用した</span></div>
+        <div class="rate-btn" onclick="selectPark('利用していない', this)"><span class="num" style="font-size:14px;" id="tParkNo">利用していない</span></div>
+      </div>
+      <div id="parkAcc" class="accordion-body">
+        <div style="margin-top:14px;"><div class="q-label" style="font-size:13px;" id="tD2">2. ご利用された方の該当世代（複数選択可）</div><div class="chip-grid" id="parkChips"></div></div>
+        <div style="margin-top:14px;"><div class="q-label" style="font-size:13px;" id="tD3">3. 居住地</div><div class="pulltab-wrap" data-field="parkRes"><button type="button" class="pulltab-trigger placeholder" onclick="togglePulltab(this)"><span class="pt-txt"></span><span class="pulltab-arrow"></span></button><div class="pulltab-menu"></div></div></div>
+        <div style="margin-top:14px;"><div class="q-label" style="font-size:13px;" id="tD4">4. 公園のご感想やご意見</div><textarea id="fParkComment" class="text-area" style="min-height:66px;"></textarea></div>
+      </div>
+    </div>
+    <div class="q-card"><div class="q-label"><span id="tD5">駐車場の利用についてご意見</span> <span class="badge-opt" data-i18n="opt">任意</span></div><input type="text" id="fParkingComment" class="text-input"></div>
+    <div class="q-card"><div class="q-label"><span id="tD6">公共トイレの利用についてご意見</span> <span class="badge-opt" data-i18n="opt">任意</span></div><input type="text" id="fToiletComment" class="text-input"></div>
+
+    <button type="submit" id="submitBtn" class="submit-btn">アンケートを送信する</button>
+  </form>
+
+  <div id="thanksBox" class="center-box" style="display:none;">
+    <div class="thanks-icon">✓</div>
+    <h2 id="tThanksTitle" style="color:var(--primary-dark); margin-bottom:10px;">ご回答ありがとうございました</h2>
+    <p id="tThanksBody" style="font-size:13.5px; color:var(--muted);">貴重なご意見をいただき誠にありがとうございます。<br>またのお越しを心よりお待ちしております。</p>
+  </div>
+</div>
+
+<script>
+// ★ここだけ、ステップ1でコピーした GAS の「/exec」URL に書き換えてください★
+const GAS_API_URL = "ここにGASのURLを貼り付け";
+
+const urlParams = new URLSearchParams(window.location.search);
+const ROOM_TOKEN = (urlParams.get("t") || "").trim();
+let lang = "ja";
+const RATING_KEYS = ["r1","r2","r3","r4","r5","r6","r7","r8","r9"];
+const state = { ratings:{}, pulls:{}, parkUsed:"", parkAges:[] };
+
+async function callGas(bodyObj) {
+  const res = await fetch(GAS_API_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(bodyObj)
+  });
+  return await res.json();
+}
+
+const I18N = {
+  ja: {
+    subtitle:"ご宿泊アンケート", req:"必須", opt:"任意", optOnly:"該当の方のみ", skip:"利用なし・該当しない", select:"選択してください",
+    secA:"A. 本施設について（5段階評価）", secB:"B. お客様について", secC:"C. ご感想・メッセージ", secD:"D. 鉄輪地獄地帯公園について",
+    scale:{5:"満足",4:"やや満足",3:"普通",2:"やや不満",1:"改善必要"},
+    ratings:["1. 全体評価","2. スタッフ対応","3. 建物・客室","4. 清掃","5. 食器・備品","6. お子様連れの方へ：子供用備品","7. 朝食","8. 夕食","9. わんちゃん連れの方へ：わんちゃん用備品"],
+    b1:"1. GRANXIA別府鉄輪のご利用は何度目ですか？", b21:"2-1. 回答者ご本人の年代", b22:"2-2. ご宿泊人数", b23:"2-3. ご旅行のご同伴者様の構成", b3:"3. ご宿泊を決められたきっかけ",
+    c1:"ご感想やメッセージ等がございましたらご記入ください", c1ph:"良かった点、気になった点などお聞かせください",
+    c2:"特に好印象だったスタッフの名前", c2ph:"例：〇〇さん", c3:"特に美味しかった料理名", c3ph:"例：BBQ、地獄蒸し野菜 など",
+    d1:"1. 鉄輪地獄地帯公園をご利用されましたか？", parkYes:"利用した", parkNo:"利用していない",
+    d2:"2. ご利用された方の該当世代（複数選択可）", d3:"3. 居住地", d4:"4. 公園のご感想やご意見",
+    d5:"駐車場の利用についてご意見", d6:"公共トイレの利用についてご意見",
+    submit:"アンケートを送信する", sending:"送信中...",
+    thanksTitle:"ご回答ありがとうございました", thanksBody:"貴重なご意見をいただき誠にありがとうございます。<br>またのお越しを心よりお待ちしております。",
+    errA:"A. 本施設についての必須項目（1〜5）を選択してください。", errB:"B. お客様についての必須項目を選択してください。", errD:"D. 鉄輪地獄地帯公園のご利用状況を選択してください。",
+    opts:{
+      visits:[["1回目","1回目"],["2回目","2回目"],["3回目","3回目"],["4回目","4回目"],["5回目以上","5回目以上"]],
+      age:[["10代","10代"],["20代","20代"],["30代","30代"],["40代","40代"],["50代","50代"],["60代","60代"],["70代以上","70代以上"]],
+      guests:[["1名","1名"],["2名","2名"],["3名","3名"],["4名","4名"],["5名","5名"],["6名","6名"],["7名以上","7名以上"]],
+      groupType:[["a.学生カップル","a.学生カップル"],["b.社会人カップル","b.社会人カップル"],["c.ご夫婦","c.ご夫婦"],["d.学生グループ","d.学生グループ"],["e.社会人グループ","e.社会人グループ"],["f.家族","f.家族"],["g.友人","g.友人"]],
+      source:[["a.知り合いからの紹介","a.知り合いからの紹介"],["b.宿泊予約サイト","b.宿泊予約サイト"],["c.雑誌などの紹介文","c.雑誌などの紹介文"],["d.公式インスタグラム","d.公式インスタグラム"],["e.テレビなどのメディア関係で知った","e.テレビなどのメディア関係で知った"]],
+      parkRes:[["別府市内（徒歩圏内）","別府市内（徒歩圏内）"],["別府市内（徒歩圏外）","別府市内（徒歩圏外）"],["別府市外","別府市外"]]
+    },
+    parkAges:[["小学生以下","小学生以下"],["小学生","小学生"],["中学生","中学生"],["高校生","高校生"],["大学生","大学生"],["社会人(20代)","社会人(20代)"],["社会人(30代)","社会人(30代)"],["社会人(40代)","社会人(40代)"],["社会人(50代)","社会人(50代)"],["社会人(60代)","社会人(60代)"],["社会人(70代以上)","社会人(70代以上)"]]
+  },
+  en: {
+    subtitle:"Guest Survey", req:"Required", opt:"Optional", optOnly:"If applicable", skip:"Not used / N/A", select:"Please select",
+    secA:"A. About Our Facility (5-Point Scale)", secB:"B. About You", secC:"C. Comments & Feedback", secD:"D. About Kannawa Jigoku Park",
+    scale:{5:"Great",4:"Good",3:"Fair",2:"Poor",1:"Bad"},
+    ratings:["1. Overall Experience","2. Staff Service","3. Building & Room","4. Cleanliness","5. Tableware & Amenities","6. For Guests with Children: Kids' Amenities","7. Breakfast","8. Dinner","9. For Guests with Dogs: Pet Amenities"],
+    b1:"1. How many times have you stayed at GRANXIA?", b21:"2-1. Your Age Group", b22:"2-2. Number of Guests", b23:"2-3. Travel Companions", b3:"3. How did you hear about us?",
+    c1:"Comments or Messages", c1ph:"Please share what you enjoyed or any suggestions",
+    c2:"Name of any staff member who made a great impression", c2ph:"e.g., Mr./Ms. ...", c3:"Your favorite dish during your stay", c3ph:"e.g., BBQ, Steamed Vegetables",
+    d1:"1. Did you visit Kannawa Jigoku Park?", parkYes:"Yes, visited", parkNo:"No, did not visit",
+    d2:"2. Age groups of visitors (Multiple allowed)", d3:"3. Area of Residence", d4:"4. Comments about the park",
+    d5:"Comments about the parking lot", d6:"Comments about the public restrooms",
+    submit:"Submit Survey", sending:"Submitting...",
+    thanksTitle:"Thank you for your feedback!", thanksBody:"We truly appreciate your valuable comments.<br>We look forward to welcoming you again.",
+    errA:"Please complete required ratings (1-5) in Section A.", errB:"Please complete all required fields in Section B.", errD:"Please select whether you visited Kannawa Jigoku Park.",
+    opts:{
+      visits:[["1回目","1st time"],["2回目","2nd time"],["3回目","3rd time"],["4回目","4th time"],["5回目以上","5th time or more"]],
+      age:[["10代","Teens"],["20代","20s"],["30代","30s"],["40代","40s"],["50代","50s"],["60代","60s"],["70代以上","70s or older"]],
+      guests:[["1名","1 guest"],["2名","2 guests"],["3名","3 guests"],["4名","4 guests"],["5名","5 guests"],["6名","6 guests"],["7名以上","7+ guests"]],
+      groupType:[["a.学生カップル","Student couple"],["b.社会人カップル","Couple"],["c.ご夫婦","Married couple"],["d.学生グループ","Student group"],["e.社会人グループ","Adult group"],["f.家族","Family"],["g.友人","Friends"]],
+      source:[["a.知り合いからの紹介","Recommendation"],["b.宿泊予約サイト","Booking website"],["c.雑誌などの紹介文","Magazine / Guidebook"],["d.公式インスタグラム","Official Instagram"],["e.テレビなどのメディア関係で知った","TV / Media"]],
+      parkRes:[["別府市内（徒歩圏内）","Beppu City (Walking distance)"],["別府市内（徒歩圏外）","Beppu City (Other area)"],["別府市外","Outside Beppu / Overseas"]]
+    },
+    parkAges:[["小学生以下","Preschool"],["小学生","Elementary"],["中学生","Jr. High"],["高校生","High School"],["大学生","University"],["社会人(20代)","Adult (20s)"],["社会人(30代)","Adult (30s)"],["社会人(40代)","Adult (40s)"],["社会人(50代)","Adult (50s)"],["社会人(60代)","Adult (60s)"],["社会人(70代以上)","Adult (70s+)"]]
+  },
+  zh: {
+    subtitle:"住宿满意度调查问卷", req:"必填", opt:"选填", optOnly:"仅限相关客人", skip:"未使用 / 不适用", select:"请选择",
+    secA:"A. 关于本设施（5分制评价）", secB:"B. 关于您", secC:"C. 意见与建议", secD:"D. 关于铁轮地狱地带公园",
+    scale:{5:"非常满意",4:"比较满意",3:"一般",2:"不太满意",1:"需改进"},
+    ratings:["1. 整体评价","2. 员工服务","3. 建筑与客房","4. 清洁卫生","5. 餐具与用品","6. 携带儿童的客人：儿童用品","7. 早餐","8. 晚餐","9. 携带宠物犬的客人：宠物用品"],
+    b1:"1. 这是您第几次入住GRANXIA别府铁轮？", b21:"2-1. 您的年龄段", b22:"2-2. 入住人数", b23:"2-3. 同行人员构成", b3:"3. 您是如何了解到本设施的？",
+    c1:"如有感想或建议，请在此填写", c1ph:"欢迎分享满意之处或需要改进的地方",
+    c2:"令您印象深刻的员工姓名", c2ph:"例：〇〇先生/女士", c3:"特别美味的菜品名称", c3ph:"例：BBQ烤肉、地狱蒸蔬菜 等",
+    d1:"1. 您是否游览了铁轮地狱地带公园？", parkYes:"去过", parkNo:"没去过",
+    d2:"2. 游览者的年龄段（可多选）", d3:"3. 居住地", d4:"4. 对公园的感想或建议",
+    d5:"关于停车场使用的意见", d6:"关于公共卫生间使用的意见",
+    submit:"提交问卷", sending:"正在提交...",
+    thanksTitle:"非常感谢您的配合！", thanksBody:"衷心感谢您宝贵的意见。<br>全体员工期待您的再次光临。",
+    errA:"请完成A项中的必填评价（第1至5项）。", errB:"请完成B项中的所有必填项。", errD:"请选择是否游览了铁轮地狱地带公园。",
+    opts:{
+      visits:[["1回目","第1次"],["2回目","第2次"],["3回目","第3次"],["4回目","第4次"],["5回目以上","第5次及以上"]],
+      age:[["10代","10-19岁"],["20代","20-29岁"],["30代","30-39岁"],["40代","40-49岁"],["50代","50-59岁"],["60代","60-69岁"],["70代以上","70岁及以上"]],
+      guests:[["1名","1人"],["2名","2人"],["3名","3人"],["4名","4人"],["5名","5人"],["6名","6人"],["7名以上","7人及以上"]],
+      groupType:[["a.学生カップル","学生情侣"],["b.社会人カップル","情侣"],["c.ご夫婦","夫妻"],["d.学生グループ","学生团体"],["e.社会人グループ","成人团体"],["f.家族","家庭"],["g.友人","朋友"]],
+      source:[["a.知り合いからの紹介","亲友推荐"],["b.宿泊予約サイト","住宿预订网站"],["c.雑誌などの紹介文","杂志/指南"],["d.公式インスタグラム","官方Instagram"],["e.テレビなどのメディア関係で知った","电视等媒体"]],
+      parkRes:[["別府市内（徒歩圏内）","别府市内（步行范围）"],["別府市内（徒歩圏外）","别府市内（其他区域）"],["別府市外","别府市外 / 海外"]]
+    },
+    parkAges:[["小学生以下","学龄前"],["小学生","小学生"],["中学生","初中生"],["高校生","高中生"],["大学生","大学生"],["社会人(20代)","20多岁"],["社会人(30代)","30多岁"],["社会人(40代)","40多岁"],["社会人(50代)","50多岁"],["社会人(60代)","60多岁"],["社会人(70代以上)","70岁以上"]]
+  }
+};
+
+function setLang(l, btn) {
+  lang = l;
+  document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderLanguage();
+}
+
+function renderLanguage() {
+  const t = I18N[lang];
+  document.getElementById("tSubtitle").textContent = t.subtitle;
+  document.getElementById("tSecA").textContent = t.secA;
+  document.getElementById("tSecB").textContent = t.secB;
+  document.getElementById("tSecC").textContent = t.secC;
+  document.getElementById("tSecD").textContent = t.secD;
+  document.getElementById("tB1").textContent = t.b1;
+  document.getElementById("tB21").textContent = t.b21;
+  document.getElementById("tB22").textContent = t.b22;
+  document.getElementById("tB23").textContent = t.b23;
+  document.getElementById("tB3").textContent = t.b3;
+  document.getElementById("tC1").textContent = t.c1; document.getElementById("fComment").placeholder = t.c1ph;
+  document.getElementById("tC2").textContent = t.c2; document.getElementById("fStaffName").placeholder = t.c2ph;
+  document.getElementById("tC3").textContent = t.c3; document.getElementById("fBestDish").placeholder = t.c3ph;
+  document.getElementById("tD1").textContent = t.d1;
+  document.getElementById("tParkYes").textContent = t.parkYes;
+  document.getElementById("tParkNo").textContent = t.parkNo;
+  document.getElementById("tD2").textContent = t.d2; document.getElementById("tD3").textContent = t.d3;
+  document.getElementById("tD4").textContent = t.d4; document.getElementById("tD5").textContent = t.d5;
+  document.getElementById("tD6").textContent = t.d6;
+  document.getElementById("submitBtn").textContent = t.submit;
+  document.getElementById("tThanksTitle").textContent = t.thanksTitle;
+  document.getElementById("tThanksBody").innerHTML = t.thanksBody;
+  document.querySelectorAll('[data-i18n="req"]').forEach(el => el.textContent = t.req);
+  document.querySelectorAll('[data-i18n="opt"]').forEach(el => el.textContent = t.opt);
+
+  const area = document.getElementById("ratingArea"); area.innerHTML = "";
+  RATING_KEYS.forEach((key, idx) => {
+    const req = idx < 5, cur = state.ratings[key];
+    const div = document.createElement("div");
+    div.className = "q-card" + (cur !== undefined ? " done" : ""); div.id = "card_" + key;
+    div.innerHTML = `<div class="q-label"><span>${t.ratings[idx]}</span><span class="${req?'badge-req':'badge-opt'}">${req?t.req:t.optOnly}</span></div><div class="rating-row">${[5,4,3,2,1].map(v=>`<div class="rate-btn ${cur===v?'selected':''}" data-val="${v}" onclick="pickRate('${key}',${v},this)"><span class="num">${v}</span><span class="txt">${t.scale[v]}</span></div>`).join("")}</div>${!req?`<div class="skip-row"><button type="button" class="skip-btn ${cur===null?'selected':''}" onclick="pickRate('${key}',null,this)">${t.skip}</button></div>`:""}`;
+    area.appendChild(div);
+  });
+
+  document.querySelectorAll(".pulltab-wrap").forEach(w => {
+    const f = w.dataset.field, menu = w.querySelector(".pulltab-menu"), trig = w.querySelector(".pulltab-trigger"), ptTxt = trig.querySelector(".pt-txt");
+    menu.innerHTML = "";
+    const curVal = state.pulls[f]; let matchedLabel = "";
+    (t.opts[f]||[]).forEach(([val, label]) => {
+      const item = document.createElement("div"); item.className = "pulltab-item" + (curVal===val?" selected":""); item.textContent = label;
+      if (curVal === val) matchedLabel = label;
+      item.onclick = () => {
+        w.querySelectorAll(".pulltab-item").forEach(x=>x.classList.remove("selected")); item.classList.add("selected");
+        trig.classList.remove("placeholder"); ptTxt.textContent = label; w.classList.remove("open");
+        state.pulls[f] = val; updateProg();
+      };
+      menu.appendChild(item);
+    });
+    if (matchedLabel) { trig.classList.remove("placeholder"); ptTxt.textContent = matchedLabel; }
+    else { trig.classList.add("placeholder"); ptTxt.textContent = t.select; }
+  });
+
+  const chips = document.getElementById("parkChips"); chips.innerHTML = "";
+  t.parkAges.forEach(([val, label]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip-btn" + (state.parkAges.includes(val)?" selected":""); b.textContent = label;
+    b.onclick = () => { b.classList.toggle("selected"); if(b.classList.contains("selected")) state.parkAges.push(val); else state.parkAges = state.parkAges.filter(x=>x!==val); };
+    chips.appendChild(b);
+  });
+}
+
+function pickRate(k, v, el) {
+  const c = document.getElementById("card_" + k);
+  c.querySelectorAll(".rate-btn,.skip-btn").forEach(b=>b.classList.remove("selected"));
+  el.classList.add("selected"); c.classList.add("done"); state.ratings[k] = v; updateProg();
+}
+function togglePulltab(btn) {
+  const w = btn.closest(".pulltab-wrap"), open = w.classList.contains("open");
+  document.querySelectorAll(".pulltab-wrap.open").forEach(x=>x.classList.remove("open"));
+  if (!open) w.classList.add("open");
+}
+function selectPark(v, el) {
+  el.parentElement.querySelectorAll(".rate-btn").forEach(b=>b.classList.remove("selected"));
+  el.classList.add("selected"); state.parkUsed = v;
+  document.getElementById("parkAcc").classList.toggle("open", v==="利用した"); updateProg();
+}
+function updateProg() {
+  let n = 0;
+  ["r1","r2","r3","r4","r5"].forEach(k=>{ if(state.ratings[k]) n++; });
+  ["visits","age","guests","groupType","source"].forEach(k=>{ if(state.pulls[k]) n++; });
+  if (state.parkUsed) n++;
+  document.getElementById("progBar").style.width = Math.max(10, Math.round(n/11*100)) + "%";
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  const t = I18N[lang];
+  for (let k of ["r1","r2","r3","r4","r5"]) if (!state.ratings[k]) { alert(t.errA); document.getElementById("card_"+k).scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  for (let k of ["visits","age","guests","groupType","source"]) if (!state.pulls[k]) { alert(t.errB); return; }
+  if (!state.parkUsed) { alert(t.errD); return; }
+
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true; btn.textContent = t.sending;
+  try {
+    const res = await callGas({
+      action: "submit",
+      payload: {
+        token: ROOM_TOKEN, hp: document.getElementById("hpWebsite").value,
+        ...state.ratings, ...state.pulls,
+        comment: document.getElementById("fComment").value,
+        staffName: document.getElementById("fStaffName").value,
+        bestDish: document.getElementById("fBestDish").value,
+        parkUsed: state.parkUsed, parkAges: state.parkAges,
+        parkComment: document.getElementById("fParkComment").value,
+        parkingComment: document.getElementById("fParkingComment").value,
+        toiletComment: document.getElementById("fToiletComment").value
+      }
+    });
+    if (!res.ok) throw new Error(res.error || "送信エラー");
+    document.getElementById("surveyForm").style.display = "none";
+    document.getElementById("thanksBox").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (err) {
+    alert(err.message || "送信に失敗しました。");
+    btn.disabled = false; btn.textContent = t.submit;
+  }
+}
+
+(async function boot() {
+  if (!ROOM_TOKEN) {
+    document.getElementById("loadingBox").style.display = "none";
+    document.getElementById("invalidBox").style.display = "block";
+    return;
+  }
+  try {
+    const res = await callGas({ action: "verify", token: ROOM_TOKEN });
+    document.getElementById("loadingBox").style.display = "none";
+    if (!res.valid) {
+      document.getElementById("invalidBox").style.display = "block";
+      return;
+    }
+    renderLanguage();
+    document.getElementById("surveyForm").style.display = "block";
+  } catch (err) {
+    document.getElementById("loadingBox").textContent = "通信エラーが発生しました。再読み込みしてください。";
+  }
+})();
+</script>
+</body>
+</html>
